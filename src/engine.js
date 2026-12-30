@@ -44,20 +44,21 @@ export function* play(names, seed) {
     let slots = [...order0.map(() => ({ k: KINDS[Math.floor(R() * 8)], black: false })), { k: KINDS[Math.floor(R() * 8)], black: true }]; slots.forEach((s, i) => { s.id = i; });
     g.slots = slots; yield { ev: 'round', g, slots };
     // 손패: 라운드를 시작하며 먼저 뽑는다. mix = 몇 장째에서 쓴 카드를 다시 섞었는지
-    for (const p of ps) { p.guard = false; p.said = new Set(); p.mix = -1; while (p.hand.length < RULE.hand) { if (!p.draw.length) { p.mix = p.hand.length; p.draw = shuffle(p.disc, R); p.disc = []; p.used = {}; } p.hand.push(p.draw.pop()); } }
+    for (const p of ps) { p.guard = false; p.said = new Set(); p.mix = -1; p.kept = p.hand.length; while (p.hand.length < RULE.hand) { if (!p.draw.length) { p.mix = p.hand.length; p.draw = shuffle(p.disc, R); p.disc = []; p.used = {}; } p.hand.push(p.draw.pop()); } }
     yield { ev: 'hands', g };
     const bids = {}; for (const p of ps) { const b = yield { ask: 'bid', p, g, slots }; bids[p.i] = Math.max(0, Math.min(p.gold, Math.floor(b) || 0)); }
     const order = [...order0].sort((a, b) => bids[b.i] - bids[a.i] || a.vp - b.vp); yield { ev: 'bids', g, bids, order };
     for (const p of order) {
       const can = p.draw.includes(BLANK) || p.disc.includes(BLANK), a = yield { ask: 'pick', p, g, slots, can, bid: bids[p.i] };
       if (a === 'drop' && can) { const pile = p.disc.includes(BLANK) ? p.disc : p.draw; pile.splice(pile.indexOf(BLANK), 1); p.pub[BLANK]--; yield { ev: 'drop', g, p }; continue; }
-      const s = slots.find((x) => x.id === a) ?? slots[0]; slots = slots.filter((x) => x !== s); g.slots = slots; p.gold -= bids[p.i]; p.disc.push(s.k);
+      const s = slots.find((x) => x.id === a) ?? slots[0]; slots = slots.filter((x) => x !== s); g.slots = slots; p.gold -= bids[p.i]; p.draw.splice(Math.floor(R() * (p.draw.length + 1)), 0, s.k); // 산 카드는 뽑을 카드에 바로 섞인다
       if (s.black) { p.hidden++; p.black++; } else p.pub[s.k] = (p.pub[s.k] || 0) + 1; yield { ev: 'buy', g, p, slot: s, bid: bids[p.i] };
     }
     for (let a = 0; a < RULE.acts; a++) for (const p of order0) {
       p.guard = false; g.act = a; yield { ev: 'turn', g, p };
       const m = yield { ask: 'act', p, g }; let ci = Math.max(0, Math.min(p.hand.length - 1, m.card | 0)); const k = m.claim;
-      if (!k || why(g, p, k)) { const c = p.hand.splice(ci, 1)[0]; p.disc.push(c); p.gold++; yield { ev: 'rest', g, p }; continue; }
+      if (!k || why(g, p, k)) { const c = p.hand.splice(ci, 1)[0]; p.disc.push(c); p.gold++; // 쉬면 고른 카드 1장을 버린다
+        yield { ev: 'rest', g, p }; continue; }
       const open = p.credit <= 0; if (open) ci = p.hand.indexOf(k); const c = p.hand.splice(ci, 1)[0], truth = c === k, ts = needsTarget(k, g.last) ? targets(g, p, k) : [], t = ts.length ? ts.find((o) => o.i === m.target) ?? ts[0] : null; p.disc.push(c); p.said.add(k);
       yield { ev: 'claim', g, p, k, t, open };
       let d = null; if (!open) { const yes = []; for (let j = 1; j < n; j++) { const o = ps[(p.i + j) % n]; if (o.credit > 0 && (yield { ask: 'doubt', p: o, g, by: p, k, t })) yes.push(o); } d = yes[0] || null; if (yes.length) yield { ev: 'doubt', g, p, d, yes, k }; else yield { ev: 'pass', g, p, k }; }
@@ -72,7 +73,7 @@ export function* play(names, seed) {
       else if (e === '귀족') { p.gold -= 6; p.vp += 5; } else if (e === '자객') { p.vp++; if (t) { x = Math.min(3, t.vp); t.vp -= x; } } else if (e === '사제') { p.vp++; p.credit = Math.min(RULE.maxCredit, p.credit + 1); }
       if (k !== '광대') g.last = k; yield { ev: 'effect', g, p, k, e, t, x, seen };
     }
-    for (const p of ps) { p.disc.push(...p.hand); p.hand = []; if (p.credit <= 0) p.credit = 1; p.guard = false; } yield { ev: 'end', g };
+    for (const p of ps) { if (p.credit <= 0) p.credit = 1; p.guard = false; } yield { ev: 'end', g };
   }
   const rank = ps.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s.total - a.s.total || b.p.gold - a.p.gold); yield { ev: 'over', g, rank }; return rank;
 }

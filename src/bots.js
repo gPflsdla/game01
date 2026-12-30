@@ -1,6 +1,6 @@
 // AI 상인. 공개된 정보와 자기 손패만 보고 판단한다
 import { KINDS, BLANK, real, why, targets, needsTarget, deckSize, GOALS } from './engine.js';
-export const STYLE = { fox: { lie: .3, doubt: 0 }, rabbit: { lie: -.35, doubt: -.35 }, cat: { lie: 0, doubt: 0 }, owl: { lie: -.1, doubt: .3 }, none: { lie: 0, doubt: 0 } };
+export const STYLE = { fox: { lie: -.62, doubt: 0 }, rabbit: { lie: -1, doubt: -.35 }, cat: { lie: -.8, doubt: 0 }, owl: { lie: -.86, doubt: .3 }, none: { lie: 0, doubt: 0 } };
 export let TABLE = {}; export const setTable = (t) => { TABLE = t; };
 const worth = (g) => (g.round < g.rounds - 2 ? .55 : 1 / 3), norm = (R) => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.2832 * R());
 function value(g, p, k, R) {
