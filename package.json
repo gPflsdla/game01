@@ -1,0 +1,12 @@
+{
+  "name": "mask-night-market",
+  "version": "0.1.0",
+  "private": true,
+  "description": "가면을 쓴 상인들과 겨루는 3D 블러핑 카드 게임",
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "balance": "node tools/balance.mjs",
+    "train": "node tools/train.mjs 200"
+  }
+}
