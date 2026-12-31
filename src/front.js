@@ -11,7 +11,7 @@ export function front(box, still) {
   const R = new THREE.WebGLRenderer({ alpha: true, antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.1; box.append(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 60); cam.position.z = 12; S.environment = new THREE.PMREMGenerator(R).fromScene(envScene(), .03).texture; S.environmentIntensity = .75;
   const key = new THREE.DirectionalLight('#ffe2bd', 2.6); key.position.set(-3, 5, 7); const rim = new THREE.DirectionalLight('#8a74ff', 3.4); rim.position.set(3, 4, -4); const fill = new THREE.PointLight('#ffd6a8', 26, 14); fill.position.set(0, -1.6, 4.5); S.add(fill); const low = new THREE.PointLight('#ffb066', 9, 9); low.position.set(0, .6, 2.6); S.add(key, rim, low);
-  const HV = 2 * Math.tan(14 * Math.PI / 180) * 12, L = { w: 1, h: 1, u: 1 }, cards = new Set(), tws = new Map(), coins = [], hold = []; let sel = -1, hover = null, hands = null, clockT = 0, live = false;
+  const HV = 2 * Math.tan(14 * Math.PI / 180) * 12, L = { w: 1, h: 1, u: 1 }, cards = new Set(), tws = new Map(), coins = [], hold = []; let idle = 1, sel = -1, hover = null, hands = null, clockT = 0, live = false;
   const quad = new THREE.PlaneGeometry(2 / 3, 1), maps = {}, map = (k) => maps[k] ??= T.tex(k === 'back' ? T.cardBack() : face(k)), aura = T.tex(T.canvas(160, 224, (g) => { g.shadowColor = '#fff'; g.shadowBlur = 26; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(26, 30, 108, 164, 12); g.fill(); g.fill(); }));
 
   function size() {
@@ -75,12 +75,13 @@ export function front(box, still) {
   new ResizeObserver(() => { size(); F.resized?.(); }).observe(box);
 
   const F = { L, card, look, to, kill, fade, fan, piles, hold, pay, size, speed: 1, miss: null, resized: null, draw: true, get sel() { return sel; },
-    hands: buildHands, soften() { R.setPixelRatio(1); size(); }, clear() { tws.clear(); /* 지난 판의 움직임은 끝났다고 알리지 않는다 */ for (const c of [...cards]) kill(c); hold.length = 0; stacks.draw = []; stacks.disc = []; count.draw = count.disc = 0; sel = -1; live = false; for (const c of coins) S.remove(c.m); coins.length = 0; F.speed = 1; },
+    hands: buildHands, clear() { tws.clear(); /* 지난 판의 움직임은 끝났다고 알리지 않는다 */ for (const c of [...cards]) kill(c); hold.length = 0; stacks.draw = []; stacks.disc = []; count.draw = count.disc = 0; sel = -1; live = false; for (const c of coins) S.remove(c.m); coins.length = 0; F.speed = 1; },
     step(dt) {
       clockT += still.matches ? 0 : dt; for (const [c, w] of [...tws]) { w.k = Math.min(1, w.k + dt * 1000 * F.speed / w.ms); const e = w.e(w.k); for (const k in w.t) c.s[k] = w.from[k] + (w.t[k] - w.from[k]) * e; if (w.arc) c.s.y -= Math.sin(w.k * Math.PI) * w.arc; if (w.k === 1) { if (tws.get(c) === w) tws.delete(c); w.res(); } }
       for (const c of cards) put(c); moveHands(dt);
       for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.k += dt * 1.35; const k = Math.max(0, c.k), e = EASE.io(Math.min(1, k)); c.m.visible = c.k > 0; c.m.position.set((c.a.x + (c.b.x - c.a.x) * e + c.dx * Math.sin(k * 3.14) - L.w / 2) * L.u, (L.h / 2 - (c.a.y + (c.b.y - c.a.y) * e) + Math.sin(Math.min(1, k) * 3.14) * 70) * L.u, 1); c.m.scale.setScalar(26 * L.u); c.m.rotation.set(1.2 + k * 9, c.r, k * 5); if (c.k >= 1) { S.remove(c.m); coins.splice(i, 1); } }
-      if (F.draw) R.render(S, cam);
+      // 카드나 동전이 움직이지 않으면 가끔만 다시 그린다. 숨 쉬듯 흔들리는 손은 그걸로 충분하다
+      const busy = tws.size > 0 || coins.length > 0; idle += dt; if (F.draw && (busy || idle > .11)) { R.render(S, cam); idle = 0; }
     } };
   size(); return F;
 }

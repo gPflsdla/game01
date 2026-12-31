@@ -78,7 +78,7 @@ src/
   merchants.js    네 상인 캐릭터
   market.js       야시장 배경
   fx.js           안개, 반딧불이, 도깨비불 효과
-  fur.js  shapes.js  textures.js  props.js
+  light.js  fur.js  shapes.js  textures.js  props.js
 tools/
   balance.mjs     거짓말 빈도별 승률 측정
   train.mjs       어려움 AI 훈련

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ScenePass } from './light.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { merchant } from './merchants.js';
@@ -9,7 +9,7 @@ import { market, envScene } from './market.js';
 import { setup } from './play.js';
 import { front } from './front.js';
 import { effects } from './fx.js';
-import { furs, furTime } from './fur.js';
+import { furLayers, furTime } from './fur.js';
 import { time, halo } from './props.js';
 
 const $ = (i) => document.getElementById(i), box = $('stage'), say = (t) => { $('load').firstElementChild.textContent = t; return new Promise((r) => setTimeout(r, 30)); };
@@ -28,12 +28,12 @@ async function start() {
   const key = new THREE.SpotLight('#fff0de', 104, 18, .62, .7, 1.8); key.position.set(-2.6, 5.4, 6.4); key.target.position.set(0, 1, -.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 2; key.shadow.camera.far = 14; key.shadow.bias = -.0006; key.shadow.normalBias = .025; key.shadow.radius = 5; S.add(key, key.target);
   const rim = new THREE.DirectionalLight('#6f7dff', 1.6); rim.position.set(4, 5, -6); S.add(rim); const rim2 = new THREE.DirectionalLight('#39d6c4', .6); rim2.position.set(-6, 3, -4); S.add(rim2);
 
-  await say('야시장에 등불을 거는 중'); const mk = market(S, touch), fx = effects(S, touch);
+  await say('야시장에 등불을 거는 중'); const mk = market(S, touch), statics = [], air = [], clear = (o) => [].concat(o.material).some((m) => m.transparent), sort = (o, still) => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { if (clear(o)) air.push(o); else if (still) statics.push(o); } for (const c of o.children) sort(c, still && !mk.moving.includes(c)); }; sort(S, true); const before = new Set(S.children), fx = effects(S, touch); for (const o of S.children) if (!before.has(o)) sort(o, false);
   const seat = { fox: [-2.62, .3, .36], rabbit: [-.88, -.32, .1], cat: [.9, -.32, -.1], owl: [2.66, .3, -.36] }, who = {};
   for (const k in seat) { await say({ fox: '여우의 실크 옷을 짜는 중', rabbit: '토끼 가면에 털을 심는 중', cat: '고양이 꼬리에 불을 붙이는 중', owl: '부엉이 깃털을 꽂는 중' }[k]); const m = merchant(k); m.position.set(seat[k][0], 0, seat[k][1]); m.rotation.y = -seat[k][2] * 0 + (k === 'fox' ? .3 : k === 'rabbit' ? .1 : k === 'cat' ? -.1 : -.3); S.add(m); who[k] = { m, s: 0, on: false }; }
   await say('불을 켜는 중');
 
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(R, rt), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .7, 1); comp.addPass(new RenderPass(S, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), comp = new EffectComposer(R, rt), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .7, 1); for (const k in who) who[k].m.traverse((o) => { if (o.material && [].concat(o.material).some((m) => m.transparent && m.blending === THREE.AdditiveBlending)) air.push(o); }); const scene = new ScenePass(S, cam, statics, air); comp.addPass(scene); comp.addPass(bloom); comp.addPass(new OutputPass());
 
   let pick = 'all', view = 'body', fly = null, dark = 0; let game = false, meK = null; const goal = { p: new THREE.Vector3(), t: new THREE.Vector3() };
   const aimAt = (jump) => {
@@ -75,7 +75,9 @@ async function start() {
   const cardStep = (dt, t) => { if (api.follow) api.follow(); 
     for (let i = puffs.length - 1; i >= 0; i--) { const s = puffs[i], u = s.userData; u.l -= dt * .9; u.v.y -= dt * 2.4; s.position.addScaledVector(u.v, dt); s.material.opacity = Math.max(0, u.l); if (u.l <= 0) { S.remove(s); s.material.dispose(); puffs.splice(i, 1); } } };
 
-  R.shadowMap.autoUpdate = false; const clock = new THREE.Clock(); let tick = 0, slow = 0, frames = 0, level = 0;
+  R.shadowMap.autoUpdate = false; const clock = new THREE.Clock(); let tick = 0, slow = 0, frames = 0, level = 0, calm = 0; const seen = new Float32Array(34);
+  // 카메라와 등불 밝기가 몇 장째 그대로인지 센다. 그대로일 때만 그려 둔 가게를 다시 쓴다
+  const watch = () => { cam.updateMatrixWorld(); const a = cam.matrixWorld.elements, b = cam.projectionMatrix.elements; let same = Math.abs(seen[32] - dark) < 1e-4, v = 0, n = 1; for (let i = 0; i < 16; i++) { if (Math.abs(seen[i] - a[i]) > 3e-4 || Math.abs(seen[16 + i] - b[i]) > 1e-5) same = false; seen[i] = a[i]; seen[16 + i] = b[i]; } for (const k in who) { v += who[k].m.visible ? n : 0; n *= 2; } if (seen[33] !== v) same = false; seen[33] = v; seen[32] = dark; calm = same ? calm + 1 : 0; };
   const step = (dt) => {
     const quiet = still.matches; if (!quiet) time.value += dt; furTime.value = time.value; const t = time.value; let want = 0, sus = null;
     for (const k in who) { const w = who[k]; if (w.on) { want = 1; sus = sus === null ? k : 'many'; } w.s = quiet ? +w.on : THREE.MathUtils.clamp(w.s + (w.on ? 1 : -1) * dt * (w.on ? .85 : 1.6), 0, 1); }
@@ -83,15 +85,15 @@ async function start() {
     for (const k in who) { const w = who[k]; let aim = 0; if (sus && sus !== 'many' && sus !== k) { const p = who[sus].m.position, q = w.m.position; aim = THREE.MathUtils.clamp(Math.atan2(p.x - q.x, p.z + 1.6 - q.z) - w.m.rotation.y, -.85, .85); } w.m.userData.update(t, w.s, dt, dark, aim, quiet); }
     mk.update(t, dark, quiet); fx.update(t, dt, dark, want, quiet); key.intensity = 104 * (1 - dark * .8); key.color.set('#fff0de').lerp(new THREE.Color('#8fb4ff'), dark); S.environmentIntensity = .5 - dark * .22; rim2.intensity = .6 + dark * 1.6; rim.intensity = 1.6 + dark * .5; hemi.intensity = .9 + dark * .5; bloom.strength = .38 + dark * .24;
     cardStep(dt, t);
-    if (fly) { fly.k = Math.min(1, fly.k + dt / 1.25); const e = 1 - Math.pow(1 - fly.k, 3); cam.position.lerpVectors(fly.a, goal.p, e); ctl.target.lerpVectors(fly.b, goal.t, e); if (fly.k === 1) fly = null; } ctl.update(); S.fog.density = .055 * THREE.MathUtils.clamp(8.5 / cam.position.distanceTo(ctl.target), .28, 1); R.shadowMap.needsUpdate = tick++ % 3 === 0; if (pick === 'all') for (const k in who) who[k].m.visible = k !== meK; else { // 고른 상인 앞을 가로막는 상인은 숨긴다
+    if (fly) { fly.k = Math.min(1, fly.k + dt / 1.25); const e = 1 - Math.pow(1 - fly.k, 3); cam.position.lerpVectors(fly.a, goal.p, e); ctl.target.lerpVectors(fly.b, goal.t, e); if (fly.k === 1) fly = null; } ctl.update(); S.fog.density = .055 * THREE.MathUtils.clamp(8.5 / cam.position.distanceTo(ctl.target), .28, 1); if (calm < 3) R.shadowMap.needsUpdate = tick++ % 3 === 0; if (pick === 'all') for (const k in who) who[k].m.visible = k !== meK; else { // 고른 상인 앞을 가로막는 상인은 숨긴다
       const c = cam.position, q = who[pick].m.position, dx = q.x - c.x, dz = q.z - c.z, L = Math.hypot(dx, dz) || 1;
       for (const k in who) { const p = who[k].m.position, x = p.x - c.x, z = p.z - c.z, along = (x * dx + z * dz) / L, off = Math.abs(x * dz - z * dx) / L; who[k].m.visible = k === pick || along > L || off > 1.2; } }
-    const sh = quiet ? 0 : fx.shake, ox = Math.sin(t * 71) * sh, oy = Math.cos(t * 83) * sh; cam.position.x += ox; cam.position.y += oy; comp.render(dt); if (game) F.step(dt); cam.position.x -= ox; cam.position.y -= oy;
+    const sh = quiet ? 0 : fx.shake, ox = Math.sin(t * 71) * sh, oy = Math.cos(t * 83) * sh; cam.position.x += ox; cam.position.y += oy; watch(); scene.cache = calm >= 3; comp.render(dt); if (game) F.step(dt); cam.position.x -= ox; cam.position.y -= oy;
   };
-  // 느린 기기에서는 해상도와 털 겹 수를 낮춘다
-  const tune = (dt) => { if (document.hidden || ++frames < 20) return; slow = slow * .95 + dt * .05; if (slow > 1 / 30 && level < 4 && frames > 80) { level++; frames = 0; slow = 0; if (level === 2) F.soften(); if (level % 2) { ratio = Math.max(.75, ratio * .75); size(); } else for (const f of furs) f.geometry.instanceCount = Math.max(10, Math.round(f.geometry.instanceCount * .66)); } };
-  window.__g = { step, play, api, who, choose, S, cam, ctl, setView: (v) => { view = v; paint(); aimAt(true); }, jump: () => aimAt(true), R };
+  // 휴대폰에서만, 그래도 느리면 해상도와 털 겹 수를 낮춘다. 컴퓨터에서는 화질을 낮추지 않는다
+  const tune = (dt) => { if (!touch || document.hidden || ++frames < 20) return; slow = slow * .95 + dt * .05; if (slow > 1 / 26 && level < 4 && frames > 80) { level++; frames = 0; slow = 0; if (level % 2) { ratio = Math.max(.75, ratio * .8); size(); } else furLayers(level === 2 ? .7 : .5); } };
+  window.__g = { step, play, api, who, choose, S, cam, scene, comp, ctl, setView: (v) => { view = v; paint(); aimAt(true); }, jump: () => aimAt(true), R };
   step(.016); $('load').remove(); $('ui').hidden = false; document.body.dataset.ready = 1;
-  if (!location.search.includes('test')) R.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .1); tune(dt); step(Math.min(dt, .05)); });
+  if (!location.search.includes('test')) R.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .1); tune(dt); step(Math.min(dt, .08)); });
 }
 start().catch((e) => { console.error(e); $('load').innerHTML = ''; const p = document.createElement('p'); p.textContent = '이 브라우저에서 3D 장면을 열지 못했어요. 최신 크롬이나 사파리에서 다시 열어주세요.'; $('load').append(p); });

@@ -66,7 +66,7 @@ export function market(scene, small) {
 
   // 달은 늘 트인 하늘에: 넓은 화면은 걷은 천 사이, 세로로 긴 화면은 기와지붕 위
   const placeMoon = (c, tall) => { const [x, y, z, r] = tall ? [2.35, 6.27, -1.5, .54] : [2.51, 3.7, -1.6, .4], k = (c.z + 20) / (c.z - z); moon.position.set(c.x + (x - c.x) * k, c.y + (y - c.y) * k, -20); moon.scale.setScalar(r * k / 1.5); mh.position.copy(moon.position).z += .2; mh.scale.setScalar(r * k * 5.4); };
-  return { sparks: pm, placeMoon, update(t, dark, still) {
+  return { moving: [...lamps, ...drapes], sparks: pm, placeMoon, update(t, dark, still) {
     const k = 1 - dark * .965; lamps.forEach((l, i) => { l.userData.set(k * (dark > .05 && dark < .8 ? .55 + .45 * Math.sign(Math.sin(t * 37 + i * 9)) : 1), still ? 0 : t); if (!still) l.rotation.z = Math.sin(t * .8 + i) * .025; });
     pts.forEach((p, i) => { p.intensity = p.userData.k * k * (still ? 1 : .94 + .05 * Math.sin(t * 9 + i * 5) + .03 * Math.sin(t * 21 + i)); }); fm.color.set('#ff9a48').multiplyScalar(2 * k + .03); for (const h of hs) h.material.opacity = .3 * k; cl.intensity = 1.5 * (1 - dark * .6) * (still ? 1 : .9 + .1 * Math.sin(t * 13));
     fogs.forEach((f) => { f.position.x = f.userData.x + (still ? 0 : Math.sin(t * .09 + f.userData.s) * 1.6); f.material.opacity = f.userData.k * (1 + dark * .7); }); drapes.forEach((d, i) => { if (!still) d.rotation.x = Math.sin(t * .9 + i * .7) * .045; }); pm.uniforms.k.value = dark;
