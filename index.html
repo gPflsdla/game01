@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>가면 야시장 3D</title>
+<meta name="description" content="가면을 쓴 상인들과 겨루는 3D 블러핑 카드 게임. 카드를 뒤집어 내며 이름을 말하고, 상대의 거짓말을 잡아내세요.">
+<meta property="og:title" content="가면 야시장">
+<meta property="og:description" content="가면을 쓴 상인들과 겨루는 3D 블러핑 카드 게임">
+<meta name="theme-color" content="#0d0920">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='11' y='2' width='10' height='4' rx='1' fill='%238c2a2c'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='11' fill='%23ff9a3c'/%3E%3Cellipse cx='16' cy='16' rx='5' ry='11' fill='%23ffd08a'/%3E%3Cpath d='M16 27v4' stroke='%23d23a35' stroke-width='3'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
@@ -47,7 +52,7 @@ button:focus-visible{outline:3px solid #7fe6d6;outline-offset:2px}
 #game{--jua:Jua,'Noto Sans KR',sans-serif}
 #dim{position:fixed;inset:0;pointer-events:none;transition:background .3s;background:linear-gradient(transparent 38%,rgba(9,5,22,.5) 62%,rgba(9,5,22,.72))}#dim.on{background:linear-gradient(rgba(9,5,22,.45),rgba(9,5,22,.8) 45%)}
 #hud{position:fixed;top:0;left:0;right:0;padding:6px max(10px,calc(50vw - 480px)) 0;z-index:2;pointer-events:none}#hud button{pointer-events:auto}
-#bar{display:flex;align-items:center;gap:2px;text-shadow:0 1px 6px #000}#round{font:400 20px/1 var(--jua)}#phase{flex:1;font:400 17px/1 var(--jua);padding-left:10px;color:#ffd58a}
+#bar{display:flex;align-items:center;gap:2px;text-shadow:0 1px 6px #000}#round{font:400 20px/1 var(--jua)}#phase{flex:1;white-space:nowrap;font:400 17px/1 var(--jua);padding-left:10px;color:#ffd58a}
 #bar button{padding:0 10px;font-size:15px;text-shadow:inherit}#bar button[aria-pressed=true]{background:#f4b46a;color:#2a0f14;text-shadow:none}
 #seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .seat{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:center;font-weight:400;font-size:14px;line-height:1.3;text-align:left;min-height:46px;padding:5px 12px;border-radius:12px;background:rgba(20,10,34,.72);border:2px solid transparent;white-space:normal}.seat:hover{background:rgba(60,34,84,.85)}
@@ -65,7 +70,6 @@ button:focus-visible{outline:3px solid #7fe6d6;outline-offset:2px}
 .names{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;pointer-events:auto}.names button{display:grid;justify-items:center;align-content:start;gap:2px;padding:5px 2px 7px;white-space:normal;border-radius:10px 10px 14px 14px;background:linear-gradient(#f6e8c9,#e3cc9c);color:#2a1620;text-shadow:none;box-shadow:0 3px 0 #8a6a3c,0 7px 16px rgba(0,0,0,.4)}.names button:hover{filter:brightness(1.07);transform:translateY(-2px)}.names img{height:42px}.names b{font:400 18px/1.1 var(--jua)}.names span{font-weight:400;font-size:13px;line-height:1.25}.names .real{outline:3px solid #7fe6d6}
 .scrolls{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:14px;justify-content:center;width:100%;pointer-events:auto}.scrolls button{display:grid;gap:9px;padding:24px 14px;white-space:normal;line-height:1.35;color:#2a1620;text-shadow:none;border-radius:6px;background:linear-gradient(90deg,rgba(120,80,30,.25),transparent 12% 88%,rgba(120,80,30,.25)),#f1e0bb;border-block:9px solid #8c2a2c;box-shadow:0 10px 26px rgba(0,0,0,.5)}.scrolls button:hover{filter:brightness(1.06);transform:translateY(-3px)}.scrolls b{font:400 24px/1.1 var(--jua)}.scrolls span{font-weight:400}.scrolls i{font:400 21px/1 var(--jua);color:#a3231a}
 .duel{gap:14px;flex-wrap:nowrap}.duel button{display:grid;gap:5px;align-content:center;justify-items:center;min-height:88px;width:min(215px,44vw);border-radius:16px;white-space:normal;text-shadow:none}.duel b{font:400 25px/1.1 var(--jua)}.duel span{font-weight:400;font-size:14px;line-height:1.35}.call{background:radial-gradient(circle at 50% 20%,#e2453b,#8f1620);box-shadow:0 4px 0 #570c14,0 10px 26px rgba(220,40,40,.4)}.call:hover{background:radial-gradient(circle at 50% 20%,#f2594e,#a31b26)}.letgo{background:rgba(34,20,54,.9);border:1.5px solid #7a639f}.letgo:hover{background:#4c3070}
-.flow{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;font-size:15px;color:#eadff5}.flow i{color:#ffb35c;font-style:normal}
 .fuse{display:flex;align-items:center;gap:10px;width:min(400px,86%)}.fuse div{flex:1;height:5px;border-radius:3px;position:relative;background:linear-gradient(90deg,#ffb35c calc(var(--k)*100%),rgba(120,95,150,.4) 0)}.fuse div::after{content:"";position:absolute;left:calc(var(--k)*100%);top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(#fff,#ffc65c 35%,transparent 70%);box-shadow:0 0 16px #ff9a3c}.fuse i{display:none}.fuse b{min-width:32px;font:400 25px/1 var(--jua);color:#ffd58a}.fuse.soft div{height:3px;opacity:.55}.fuse.soft div::after,.fuse.soft b{display:none}.fuse.low div{background:linear-gradient(90deg,#ff4a3a calc(var(--k)*100%),rgba(120,95,150,.4) 0)}.fuse.low b{color:#ff8a7a;animation:tick 1s infinite}@keyframes tick{50%{transform:scale(1.3)}}
 #tags div{position:fixed;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;padding:5px 12px 6px;border-radius:12px;background:#f1e0bb;color:#2a1620;font-size:14px;font-weight:600;box-shadow:0 5px 16px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap}#tags b{font:400 25px/1 var(--jua);color:#9a5510}#tags img{height:30px}#tags .me{background:#ffd9a0}
 #stamp{position:fixed;transform:translate(-50%,-50%) rotate(-14deg);font:400 38px/1 var(--jua);padding:9px 15px;border:5px solid;border-radius:12px;pointer-events:none;z-index:2;animation:stamp .3s}#stamp.no{color:#e23a32;background:rgba(255,240,220,.92)}#stamp.ok{color:#1c7a6c;background:rgba(240,255,246,.92)}@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.4)}}
@@ -83,14 +87,19 @@ button:focus-visible{outline:3px solid #7fe6d6;outline-offset:2px}
 #sheet ol,#sheet ul{margin:0;padding-left:22px;display:grid;gap:7px}#sheet table{border-collapse:collapse;width:100%}#sheet th,#sheet td{padding:9px 4px;text-align:right;border-bottom:1px solid #4a3166}#sheet th:first-child{text-align:left}.mine{color:#ffd58a}figure{margin:0;text-align:center}
 .kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.kinds>div{display:flex;gap:12px;align-items:center}.kinds .card{height:78px}.log{overflow-y:auto;max-height:52vh;display:grid;gap:6px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#ffd58a}details>*{margin-bottom:12px!important}
 @media(max-width:620px){.seat{padding:4px 7px;gap:0 7px;font-size:13px}.seat i{font-size:15px}#seats{gap:4px}#mine .seat{gap:7px}#act h2,.cap{font-size:23px}.sub{font-size:15px}.names{gap:5px}.names img{height:34px}.names b{font-size:16px}#bubble{font-size:18px}#tags div{padding:4px 8px}.goal{padding:0 6px;font-size:14px}#bar button{padding:0 8px}.duel b{font-size:22px}}
-@media(max-height:700px){.names img{height:28px}#act{gap:6px}.duel button{min-height:72px}.scrolls button{padding:14px 12px}}
+@media(max-height:700px){#act h2,.cap{font-size:21px}.names img{height:24px}.names button{padding:3px 2px 5px}.names b{font-size:16px}#act .ghost,#act .go{min-height:44px}#act{gap:6px}.duel button{min-height:72px}.scrolls button{padding:14px 12px}}
+#turn{display:none;position:fixed;inset:0;z-index:5;background:#0d0920;place-content:center;text-align:center;font:400 22px/1.5 var(--jua)}@media(max-height:660px) and (min-width:800px){#act{width:min(900px,100%)}.names{grid-template-columns:repeat(8,minmax(0,1fr))}#seats .seat{min-height:36px;padding:3px 12px}#seats .seat b{width:auto}}
+@media(max-width:400px){#round{font-size:17px}#phase{font-size:15px;padding-left:6px}#bar button{padding:0 5px;font-size:14px}}
+@media(max-height:600px){.coach{display:none}}
+@media(max-height:500px){#turn{display:grid}}
 @media(prefers-reduced-motion:reduce){.float,.cap,#stamp,.fuse.low b,#seats.aim .seat{animation:none}}
 </style>
 <section id="game" hidden aria-label="게임">
 <div id="dim"></div>
 <div id="front" hidden></div>
-<div id="hud"><div id="bar"><b id="round"></b><span id="phase"></span><button id="b-fast" aria-pressed="false">자동 진행</button><button id="b-rule">규칙</button><button id="b-log">기록</button><button id="b-quit">나가기</button></div><div id="seats"></div></div>
+<div id="hud"><div id="bar"><b id="round"></b><span id="phase"></span><button id="b-fast" aria-pressed="false">자동</button><button id="b-rule">규칙</button><button id="b-log">기록</button><button id="b-quit">나가기</button></div><div id="seats"></div></div>
 <div class="count" id="n-draw"></div><div class="count" id="n-disc"></div><div id="tags"></div><div id="bubble" hidden></div><div id="stamp" hidden></div>
+<div id="turn">화면이 너무 낮아요<br>휴대폰은 세로로 돌리고, 컴퓨터는 창을 키워 주세요</div>
 <div id="act" aria-live="polite"></div><div id="mine"></div>
 </section>
 <div id="sheet" hidden role="dialog" aria-modal="true"></div>

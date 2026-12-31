@@ -89,7 +89,7 @@ async function start() {
     const sh = quiet ? 0 : fx.shake, ox = Math.sin(t * 71) * sh, oy = Math.cos(t * 83) * sh; cam.position.x += ox; cam.position.y += oy; comp.render(dt); if (game) F.step(dt); cam.position.x -= ox; cam.position.y -= oy;
   };
   // 느린 기기에서는 해상도와 털 겹 수를 낮춘다
-  const tune = (dt) => { if (document.hidden || ++frames < 20) return; slow = slow * .95 + dt * .05; if (slow > 1 / 30 && level < 4 && frames > 80) { level++; frames = 0; slow = 0; if (level % 2) { ratio = Math.max(.75, ratio * .75); size(); } else for (const f of furs) f.geometry.instanceCount = Math.max(10, Math.round(f.geometry.instanceCount * .66)); } };
+  const tune = (dt) => { if (document.hidden || ++frames < 20) return; slow = slow * .95 + dt * .05; if (slow > 1 / 30 && level < 4 && frames > 80) { level++; frames = 0; slow = 0; if (level === 2) F.soften(); if (level % 2) { ratio = Math.max(.75, ratio * .75); size(); } else for (const f of furs) f.geometry.instanceCount = Math.max(10, Math.round(f.geometry.instanceCount * .66)); } };
   window.__g = { step, play, api, who, choose, S, cam, ctl, setView: (v) => { view = v; paint(); aimAt(true); }, jump: () => aimAt(true), R };
   step(.016); $('load').remove(); $('ui').hidden = false; document.body.dataset.ready = 1;
   if (!location.search.includes('test')) R.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), .1); tune(dt); step(Math.min(dt, .05)); });

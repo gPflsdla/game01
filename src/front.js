@@ -43,8 +43,9 @@ export function front(box, still) {
   const piles = (d, c) => { count.draw = d; count.disc = c; restack(); };
 
   // ---------- 비단 소매와 그림자 손 ----------
+  const made = {}; // 한 번 만든 손은 다시 쓴다
   function buildHands(kind) {
-    if (hands) { S.remove(hands.l, hands.r); } const d = DEF[kind];
+    if (hands) S.remove(hands.l, hands.r); if (made[kind]) { hands = made[kind]; S.add(hands.l, hands.r); return; } const d = DEF[kind];
     const sl = T.silk({ color: d.sleeve, tint: d.robe[1], motif: d.robe[2], repeat: [1, 1] }), tr = T.silk({ color: d.trim[0], tint: d.trim[1], motif: 'key', n: 256, repeat: [1, 1], relief: 1.4, gold: .75, patternMix: .9 }), un = T.silk({ color: d.collar, tint: '#ffffff', motif: 'cloud', n: 256, repeat: [1, 1] });
     const dark = new THREE.MeshBasicMaterial({ color: '#07040f' }); for (const m of [sl, tr, un, dark]) m.side = THREE.DoubleSide;
     // 가면과 같은 털로 덮인 도톰한 앞발. 발가락 네 개가 카드 모서리를 감싼다
@@ -57,7 +58,7 @@ export function front(box, still) {
       add(tube(P, rad, { ...o, uv: [2.4, 2.4] }), sl); add(tube(P, rad, { ...o, uv: [16, 1], range: [.89, 1], out: .012 }), tr); add(tube(P, rad, { ...o, uv: [16, .3], range: [.845, .865], out: .012 }), tr); add(tube(P, rad, { ...o, range: [.9, .965], close: 1 }), dark);
       add(tube([V(.42, -.34, .12), V(.27, -.255, .11), V(.13, -.17, .1)], (v) => .215 + .015 * v, { nu: 48, nv: 20, cap: false, uv: [6, 1], shape: (t) => 1 + .025 * Math.sin(t * 9) }), un); return g;
     };
-    const r = make(), l = make(); S.add(r, l); hands = { r, l, x: L.cw * 1.3, y: 0 };
+    const r = make(), l = make(); S.add(r, l); hands = made[kind] = { r, l, x: L.cw * 1.3, y: 0 };
   }
   function moveHands(dt) {
     if (!hands) return; const n = Math.max(1, hold.length), k = Math.min(1, dt * 7), wx = ((n - 1) / 2 * gap(n) + .47) * L.cw, wy = L.base + ((n - 1) / 2) ** 2 * L.ch * .045 + L.ch * .53; hands.x += (wx - hands.x) * k; const br = Math.sin(clockT * 1.3) * 2, tilt = (n - 1) / 2 * .1;
@@ -74,7 +75,7 @@ export function front(box, still) {
   new ResizeObserver(() => { size(); F.resized?.(); }).observe(box);
 
   const F = { L, card, look, to, kill, fade, fan, piles, hold, pay, size, speed: 1, miss: null, resized: null, draw: true, get sel() { return sel; },
-    hands: buildHands, clear() { for (const c of [...cards]) kill(c); hold.length = 0; stacks.draw = []; stacks.disc = []; count.draw = count.disc = 0; sel = -1; live = false; for (const c of coins) S.remove(c.m); coins.length = 0; F.speed = 1; },
+    hands: buildHands, soften() { R.setPixelRatio(1); size(); }, clear() { tws.clear(); /* 지난 판의 움직임은 끝났다고 알리지 않는다 */ for (const c of [...cards]) kill(c); hold.length = 0; stacks.draw = []; stacks.disc = []; count.draw = count.disc = 0; sel = -1; live = false; for (const c of coins) S.remove(c.m); coins.length = 0; F.speed = 1; },
     step(dt) {
       clockT += still.matches ? 0 : dt; for (const [c, w] of [...tws]) { w.k = Math.min(1, w.k + dt * 1000 * F.speed / w.ms); const e = w.e(w.k); for (const k in w.t) c.s[k] = w.from[k] + (w.t[k] - w.from[k]) * e; if (w.arc) c.s.y -= Math.sin(w.k * Math.PI) * w.arc; if (w.k === 1) { if (tws.get(c) === w) tws.delete(c); w.res(); } }
       for (const c of cards) put(c); moveHands(dt);
