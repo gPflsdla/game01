@@ -8,7 +8,7 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
 const STILL = 1, AIR = 2; // 0: 움직이는 것, 1: 가만히 있는 가게, 2: 안개와 불빛처럼 비치는 것
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 // 계산이 깨진 점(NaN)은 겹치거나 빛이 번질 때 화면 전체로 퍼지므로 여기서 거른다
-const BAD = 'bool bad(vec4 c){ return isnan(c.r) || isnan(c.g) || isnan(c.b) || isinf(c.r) || isinf(c.g) || isinf(c.b); }';
+const BAD = 'bool bad(vec4 c){ uvec3 e = floatBitsToUint(c.rgb) & 0x7f800000u; return e.r == 0x7f800000u || e.g == 0x7f800000u || e.b == 0x7f800000u; }'; // isnan은 일부 인텔 그래픽에서 듣지 않아 비트로 직접 본다
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 export class ScenePass extends Pass {
