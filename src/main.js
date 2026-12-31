@@ -59,7 +59,7 @@ async function start() {
     at(x, y) { ray.setFromCamera(new THREE.Vector2(x / box.clientWidth * 2 - 1, 1 - y / box.clientHeight * 2), cam); const h = ray.intersectObjects(hit.filter((o) => o.userData.k !== meK))[0]; return h ? h.object.userData.k : null; },
     project(k, y = 2.75) { v3.copy(who[k].m.position); v3.y = y; v3.z += .4; v3.project(cam); return { x: (v3.x + 1) / 2 * box.clientWidth, y: (1 - v3.y) / 2 * box.clientHeight }; },
     suspect(k, on) { who[k].on = on; }, crown(k) { for (let i = 0; i < 3; i++) api.burst(k); },
-    burst(a, b) { if (still.matches) return; for (const [k, c] of [[a, '#ffce6a'], [b, '#b07bff']]) if (k) for (let i = 0; i < 14; i++) { const s = halo(c, .16, 1); s.position.copy(handOf(k)); s.material.depthTest = false; s.userData = { v: new THREE.Vector3((Math.random() - .5) * 2.4, 1 + Math.random() * 2.2, Math.random() * .9), l: 1 }; S.add(s); puffs.push(s); } },
+    burst(a, b, tint = '#ffce6a') { if (still.matches) return; for (const [k, c] of [[a, tint], [b, '#b07bff']]) if (k) for (let i = 0; i < 14; i++) { const s = halo(c, .16, 1); s.position.copy(handOf(k)); s.material.depthTest = false; s.userData = { v: new THREE.Vector3((Math.random() - .5) * 2.4, 1 + Math.random() * 2.2, Math.random() * .9), l: 1 }; S.add(s); puffs.push(s); } },
   };
   const play = setup(api); $('play').onclick = () => play.begin();
   const cardStep = (dt, t) => { if (api.follow) api.follow(); 
