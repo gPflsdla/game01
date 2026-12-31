@@ -16,8 +16,8 @@ function value(g, p, k, R, w) {
   const [t, h] = best((o) => Math.min(3, o.vp) * harm(g, p, o, w)); return [1 + (t ? h : 0), t];
 }
 // 공개 정보만으로 만든 상황표: 아직 안 나온 장수, 덱 크기, 암거래, 손패, 효과 크기
-export const keyOf = (g, p, k, v, hs) => { const pub = p.pub[k] || 0, rest = Math.max(0, pub - (p.used[k] || 0)); return [Math.min(rest, 3), pub > 0 && rest === 0 ? 1 : 0, Math.min(3, Math.floor(deckSize(p) / 3)), Math.min(p.hidden, 2), hs, Math.min(Math.floor(v / 1.2), 3)].join(''); };
-export const cell = (key) => TABLE[key] ?? (key[0] === '0' ? [.3, .5] : [.72, .15]);
+export const keyOf = (g, p, k, v, hs) => { const pub = p.pub[k] || 0, rest = Math.max(0, pub - (p.used[k] || 0)); return [Math.min(rest, 3), pub > 0 && rest === 0 ? 1 : 0, Math.min(3, Math.floor(deckSize(p) / 3)), Math.min(p.hidden, 2), hs, Math.min(Math.floor(v / 1.2), 3), p.fresh === k ? 'n' : ''].join(''); };
+export const cell = (key) => TABLE[key] ?? (key.endsWith('n') ? [.95, .04] : key[0] === '0' ? [.3, .5] : [.72, .15]);
 const plain = (g, p, k) => { const e = real(k, g.last), t = left(g) <= 2 ? 1 / 3 : .55; return { 상인: 4 * t, 도둑: 3 * t * 1.3, 경비: 1.45 + 2 * t, 정보상: 3 * t + .35, 귀족: 5 - 6 * t, 자객: 2, 사제: 2.2 }[e] ?? 0; };
 export function answer(q, R, style, w = W) {
   const { p, g } = q, s = style ?? STYLE[p.id] ?? STYLE.cat, L = left(g);

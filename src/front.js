@@ -34,7 +34,8 @@ export function front(box, still) {
   const fade = async (c, t = {}, ms = 320) => { if (!c) return; c.tap = null; await to(c, { ...t, o: 0 }, ms); kill(c); };
 
   // ---------- 손패 ----------
-  function slot(i, n) { const o = i - (n - 1) / 2, up = i === sel, hv = live && hover === hold[i] && !up; return { x: L.w / 2 + o * L.cw * .88, y: L.base + o * o * L.ch * .045 - (up ? L.ch * .24 : hv ? L.ch * .1 : 0), h: L.ch * (up ? 1.1 : hv ? 1.04 : 1), rz: up ? 0 : -o * .1, ry: 0, rx: -.06, z: up ? .5 : i * .015, o: 1 }; }
+  const gap = (n) => (n < 4 ? .88 : L.w < 620 ? .66 : .84);
+  function slot(i, n) { const o = i - (n - 1) / 2, up = i === sel, hv = live && hover === hold[i] && !up; return { x: L.w / 2 + o * L.cw * gap(n), y: L.base + o * o * L.ch * .045 - (up ? L.ch * .24 : hv ? L.ch * .1 : 0), h: L.ch * (up ? 1.1 : hv ? 1.04 : 1) * (n > 3 && L.w < 620 ? .85 : 1), rz: up ? 0 : -o * .1, ry: 0, rx: -.06, z: up ? .5 : i * .015, o: 1 }; }
   function fan(ms = 300, on = live, pick = sel) { live = on; sel = pick; return Promise.all(hold.map((c, i) => { c.glow = i === sel ? 1 : 0; const t = slot(i, hold.length); if (!ms) { tws.get(c)?.res(); tws.delete(c); Object.assign(c.s, t); return null; } return to(c, t, ms, 'out'); })); }
   // ---------- 더미 ----------
   const stacks = { draw: [], disc: [] }, count = { draw: 0, disc: 0 };
@@ -59,7 +60,7 @@ export function front(box, still) {
     const r = make(), l = make(); S.add(r, l); hands = { r, l, x: L.cw * 1.3, y: 0 };
   }
   function moveHands(dt) {
-    if (!hands) return; const n = Math.max(1, hold.length), k = Math.min(1, dt * 7), wx = ((n - 1) / 2 * .88 + .47) * L.cw, wy = L.base + ((n - 1) / 2) ** 2 * L.ch * .045 + L.ch * .53; hands.x += (wx - hands.x) * k; const br = Math.sin(clockT * 1.3) * 2, tilt = (n - 1) / 2 * .1;
+    if (!hands) return; const n = Math.max(1, hold.length), k = Math.min(1, dt * 7), wx = ((n - 1) / 2 * gap(n) + .47) * L.cw, wy = L.base + ((n - 1) / 2) ** 2 * L.ch * .045 + L.ch * .53; hands.x += (wx - hands.x) * k; const br = Math.sin(clockT * 1.3) * 2, tilt = (n - 1) / 2 * .1;
     for (const [g, s] of [[hands.r, 1], [hands.l, -1]]) { g.position.set(s * hands.x * L.u, (L.h / 2 - wy + br) * L.u, .02); const q = L.ch * L.u; g.scale.set(s * q, q, q); g.rotation.set(0, 0, -s * (tilt * .8 + Math.sin(clockT * .9 + s) * .012)); }
   }
   // ---------- 동전 ----------

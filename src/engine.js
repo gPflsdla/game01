@@ -44,14 +44,14 @@ export function* play(names, seed) {
     let slots = [...order0.map(() => ({ k: KINDS[Math.floor(R() * 8)], black: false })), { k: KINDS[Math.floor(R() * 8)], black: true }]; slots.forEach((s, i) => { s.id = i; });
     g.slots = slots; yield { ev: 'round', g, slots };
     // 손패: 라운드를 시작하며 먼저 뽑는다. mix = 몇 장째에서 쓴 카드를 다시 섞었는지
-    for (const p of ps) { p.guard = false; p.said = new Set(); p.mix = -1; p.kept = p.hand.length; while (p.hand.length < RULE.hand) { if (!p.draw.length) { p.mix = p.hand.length; p.draw = shuffle(p.disc, R); p.disc = []; p.used = {}; } p.hand.push(p.draw.pop()); } }
+    for (const p of ps) { p.guard = false; p.said = new Set(); p.mix = -1; p.kept = p.hand.length; p.fresh = null; while (p.hand.length < RULE.hand) { if (!p.draw.length) { p.mix = p.hand.length; p.draw = shuffle(p.disc, R); p.disc = []; p.used = {}; } p.hand.push(p.draw.pop()); } }
     yield { ev: 'hands', g };
     const bids = {}; for (const p of ps) { const b = yield { ask: 'bid', p, g, slots }; bids[p.i] = Math.max(0, Math.min(p.gold, Math.floor(b) || 0)); }
     const order = [...order0].sort((a, b) => bids[b.i] - bids[a.i] || a.vp - b.vp); yield { ev: 'bids', g, bids, order };
     for (const p of order) {
       const can = p.draw.includes(BLANK) || p.disc.includes(BLANK), a = yield { ask: 'pick', p, g, slots, can, bid: bids[p.i] };
       if (a === 'drop' && can) { const pile = p.disc.includes(BLANK) ? p.disc : p.draw; pile.splice(pile.indexOf(BLANK), 1); p.pub[BLANK]--; yield { ev: 'drop', g, p }; continue; }
-      const s = slots.find((x) => x.id === a) ?? slots[0]; slots = slots.filter((x) => x !== s); g.slots = slots; p.gold -= bids[p.i]; p.draw.splice(Math.floor(R() * (p.draw.length + 1)), 0, s.k); // 산 카드는 뽑을 카드에 바로 섞인다
+      const s = slots.find((x) => x.id === a) ?? slots[0]; slots = slots.filter((x) => x !== s); g.slots = slots; p.gold -= bids[p.i]; p.hand.push(s.k); p.fresh = s.black ? null : s.k; // 산 카드는 바로 손에 들어온다. fresh = 이번에 샀다고 모두가 아는 카드
       if (s.black) { p.hidden++; p.black++; } else p.pub[s.k] = (p.pub[s.k] || 0) + 1; yield { ev: 'buy', g, p, slot: s, bid: bids[p.i] };
     }
     for (let a = 0; a < RULE.acts; a++) for (const p of order0) {
@@ -67,6 +67,7 @@ export function* play(names, seed) {
         if (truth) { p.shown[0]++; const pay = Math.min(RULE.wrong.gold, d.gold); d.gold -= pay; p.gold += pay; p.vp++; if (RULE.wrong.credit) lose(d); } else { p.shown[1]++; ok = false; lose(p); p.vp = Math.max(0, p.vp - RULE.caught.vp); const pay = Math.min(RULE.caught.gold, p.gold); p.gold -= pay; d.gold += pay; d.vp += 3; d.catches++; }
         yield { ev: 'reveal', g, p, d, k, card: c, truth };
       } else if (!truth) p.lies++;
+      if (p.fresh === k) p.fresh = null;
       if (!ok) { p.used[c] = (p.used[c] || 0) + 1; continue; } p.used[k] = (p.used[k] || 0) + 1; // 덱을 다시 섞은 뒤로 이미 나온 이름
       const e = real(k, g.last); let x = 0, seen = null;
       if (e === '상인') p.gold += 4; else if (e === '도둑') { if (t) { x = Math.min(3, t.gold); t.gold -= x; p.gold += x; } } else if (e === '경비') { p.vp++; p.gold += 2; p.guard = true; } else if (e === '정보상') { p.gold += 3; if (t && t.hand.length) seen = t.hand[Math.floor(R() * t.hand.length)]; }
