@@ -7,6 +7,8 @@ import { furCut } from './fur.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 const STILL = 1, AIR = 2; // 0: 움직이는 것, 1: 가만히 있는 가게, 2: 안개와 불빛처럼 비치는 것
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+// 계산이 깨진 점(NaN)은 겹치거나 빛이 번질 때 화면 전체로 퍼지므로 여기서 거른다
+const BAD = 'bool bad(vec4 c){ return isnan(c.r) || isnan(c.g) || isnan(c.b) || isinf(c.r) || isinf(c.g) || isinf(c.b); }';
 const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 export class ScenePass extends Pass {
@@ -14,8 +16,8 @@ export class ScenePass extends Pass {
     super(); Object.assign(this, { S, cam, needsSwap: false, cache: false, stale: true, w: 4, h: 4, n: 0, full: null });
     for (const o of statics) o.layers.set(STILL); for (const o of air) o.layers.set(AIR); S.traverse((o) => { if (o.isLight) o.layers.enableAll(); });
     const mat = (fragmentShader, uniforms, o) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, toneMapped: false, fog: false, ...o });
-    this.copy = mat('uniform sampler2D c; uniform highp sampler2D d; varying vec2 u; void main(){ gl_FragColor = texture2D(c, u); gl_FragDepth = texture2D(d, u).r; }', { c: { value: null }, d: { value: null } }, { depthFunc: THREE.AlwaysDepth });
-    this.mix = mat('uniform sampler2D a, b; uniform float k; varying vec2 u; void main(){ gl_FragColor = mix(texture2D(a, u), texture2D(b, u), k); }', { a: { value: null }, b: { value: null }, k: { value: 1 } }, { depthTest: false, depthWrite: false });
+    this.copy = mat(BAD + 'uniform sampler2D c; uniform highp sampler2D d; varying vec2 u; void main(){ vec4 x = texture2D(c, u); if (bad(x)) x = vec4(0., 0., 0., 1.); gl_FragColor = x; gl_FragDepth = texture2D(d, u).r; }', { c: { value: null }, d: { value: null } }, { depthFunc: THREE.AlwaysDepth });
+    this.mix = mat(BAD + 'uniform sampler2D a, b; uniform float k; varying vec2 u; void main(){ vec4 x = texture2D(a, u), y = texture2D(b, u); if (bad(y)) y = x; if (bad(x)) x = y; if (bad(x)) x = y = vec4(0., 0., 0., 1.); gl_FragColor = mix(x, y, k); }', { a: { value: null }, b: { value: null }, k: { value: 1 } }, { depthTest: false, depthWrite: false });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.copy); this.quad.frustumCulled = false; this.flat = new THREE.Scene(); this.flat.add(this.quad); this.eye = new THREE.Camera();
   }
   setSize(w, h) { if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.stale = true; for (const k of ['full', 'now', 'old', 'sum']) { this[k]?.dispose(); this[k] = null; } }
