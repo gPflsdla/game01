@@ -75,6 +75,7 @@ src/
   smart.js        어려움 AI (brain.js: 훈련 결과)
   bots.js         쉬움 AI (table.js: 훈련 결과)
   cards.js        카드 그림
+  faces.js        시작 창의 상인 얼굴 그림
   merchants.js    네 상인 캐릭터
   market.js       야시장 배경
   fx.js           안개, 반딧불이, 도깨비불 효과

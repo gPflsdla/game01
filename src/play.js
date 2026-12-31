@@ -1,4 +1,5 @@
 // 게임 화면: 엔진이 묻는 것을 사람과 AI에게 전하고, 일어난 일을 3D와 글로 보여준다
+import { FACES } from './faces.js';
 import * as E from './engine.js';
 import * as B from './bots.js';
 import * as S from './smart.js';
@@ -7,9 +8,10 @@ import BRAIN from './brain.js';
 import TABLE from './table.js';
 import { url, icon, SHORT } from './cards.js';
 B.setTable(TABLE); S.load(BRAIN);
-const LEVEL = { easy: ['쉬움', '처음 배울 때'], mid: ['보통', '가끔 실수해요'], hard: ['어려움', '카드를 세고 빈틈을 노려요'] };
+const LEVEL = { easy: ['쉬움', '처음 배울 때'], mid: ['보통', '가끔 실수해요'], hard: ['어려움', '빈틈을 노려요'] };
 const think = (q, R, lv) => (lv === 'easy' || (lv === 'mid' && R() < .5) ? B.answer(q, R) : S.answer(q, R)); // 저장한 판도 같은 씨앗이라 똑같이 이어진다
-const MODE = { learn: ['튜토리얼', '설명을 보며 천천히. 시간 제한 없음'], real: ['실전', '고를 때마다 시간 제한'] };
+const WHO = { fox: '도깨비불을 등불에 가둬 파는 여우', rabbit: '보따리 속을 아무에게도 안 보여주는 토끼', cat: '저승길 노잣돈을 세는 고양이', owl: '모두의 거짓말을 적어 두는 부엉이' };
+const MODE = { learn: ['튜토리얼', '설명을 보며 천천히'], real: ['실전', '시간 제한 있음'] };
 const LIMIT = { goal: 30, bid: 25, pick: 20, act: 35, doubt: 15 }; // 실전에서 생각할 시간(초)
 const SEAT = ['fox', 'rabbit', 'cat', 'owl'], NAME = { fox: '여우', rabbit: '토끼', cat: '고양이', owl: '부엉이' }, KEY = 'mask-market-save-6';
 const TRAIT = { fox: '거짓말을 즐긴다', rabbit: '조심스럽다', cat: '균형 잡혔다', owl: '의심이 많다' };
@@ -82,7 +84,7 @@ export function setup(api) {
   // 결과 알림: 튜토리얼은 '다음'을 기다리고, 실전은 잠깐 보여주고 바로 넘어간다
   const tell = async (h, ms, quick) => { if (!real) return gate(h, ms); if (quiet) return; act(h); await pace(quick); };
   const note1 = '능력은 <b>말한 이름</b>대로 나와요. 진짜였는지는 아무도 몰라요.';
-  function sheet(h, cls = '') { $('sheet').className = cls; $('sheet').innerHTML = `<div>${h}</div>`; $('sheet').hidden = false; ($('sheet').querySelector('.go') ?? $('sheet').querySelector('button'))?.focus({ preventScroll: true }); }
+  function sheet(h, cls = '') { $('sheet').className = cls; $('sheet').onclick = null; $('sheet').innerHTML = `<div class="scroll"><div class="paper">${h}</div></div>`; $('sheet').hidden = false; ($('sheet').querySelector('.go') ?? $('sheet').querySelector('button'))?.focus({ preventScroll: true }); }
   const shut = () => { $('sheet').hidden = true; };
   function mine() { const m = G.ps[me], c = {}; for (const k of [...m.draw, ...m.disc, ...m.hand]) c[k] = (c[k] || 0) + 1; sheet(`<h2>내 덱 ${E.deckSize(m)}장</h2><p>라운드마다 손이 3장이 되도록 여기서 뽑아요. 다 뽑으면 버린 카드를 섞어요. 경매에서 산 카드는 바로 손에 들어와요.</p><div class="row wrap">${Object.entries(c).map(([k, n]) => `<figure>${pic(k)}<figcaption>${n}장</figcaption></figure>`).join('')}</div><p><b>빈 가면</b>은 시작할 때 4장 들어 있는 효과 없는 카드예요. 다른 이름을 말하며 내면 거짓말이 돼요. 경매에서 카드를 사는 대신 1장씩 없앨 수 있어요.</p>${m.hidden ? '<p>암거래로 산 카드의 정체는 다른 상인들이 몰라요.</p>' : ''}<button class="go" data-x>닫기</button>`); }
   function peep(p) { if (p.i === me) return mine(); const ks = Object.entries(p.pub).filter(([, c]) => c > 0); sheet(`<h2>${full(p)}의 덱</h2><p>모두가 아는 카드예요. 손패에 무엇이 있는지는 몰라요.</p><div class="row wrap">${ks.map(([k, c]) => `<figure>${pic(k)}<figcaption>${c}장</figcaption></figure>`).join('')}${p.hidden ? `<figure>${pic('암거래')}<figcaption>${p.hidden}장</figcaption></figure>` : ''}</div><p>의심받아 드러난 기록: 진짜 ${p.shown[0]}번, 거짓 ${p.shown[1]}번. ${p.i === me ? '' : TRAIT[p.id] + '.'}</p><button class="go" data-x>닫기</button>`); }
@@ -179,7 +181,7 @@ export function setup(api) {
     async end() { if (quiet) return; clearMid(); bubble(null); cap('라운드 끝', ex('안 쓴 카드는 손에 남겨 둬요')); await pace(700); seats(); await pace(500); },
     async over(x) { phase = '결과';
       store.set(null); clearMid(); bubble(null); seats(); const w = x.rank[0].p; if (w.i !== me) { api.crown(w.id); voice(w, 'win'); } cap(w.i === me ? '내가 이겼어요!' : `${J(full(w), '이', '가')} 이겼어요`); await pace(2600); bubble(null);
-      sheet(`<h2>${w.i === me ? '이겼어요!' : `${full(w)} 상인의 승리`}</h2><table><thead><tr><th>상인</th><th>명성</th><th>신용</th><th>금화</th><th>목표</th><th>합계</th></tr></thead><tbody>${x.rank.map(({ p, s }) => `<tr class="${p.i === me ? 'mine' : ''}"><th>${full(p)}${p.i === me ? ' (나)' : ''}</th><td>${s.vp}</td><td>${s.credit}</td><td>${s.coin}</td><td>${s.goal}</td><td><b>${s.total}</b></td></tr>`).join('')}</tbody></table><ul>${x.rank.map(({ p, s }) => `<li><b>${full(p)}</b> ${p.goal} ${s.hit ? '성공' : '실패'}, 안 들킨 거짓말 ${p.lies}번, 잡은 거짓말 ${p.catches}번</li>`).join('')}</ul><div class="row act"><button data-home>야시장 둘러보기</button><button class="go" data-again>한 판 더</button></div>`, 'end');
+      sheet(`<h2>${w.i === me ? '이겼어요!' : `${full(w)} 상인의 승리`}</h2><table><thead><tr><th>상인</th><th>명성</th><th>신용</th><th>금화</th><th>목표</th><th>합계</th></tr></thead><tbody>${x.rank.map(({ p, s }) => `<tr class="${p.i === me ? 'mine' : ''}"><th>${full(p)}${p.i === me ? ' (나)' : ''}</th><td>${s.vp}</td><td>${s.credit}</td><td>${s.coin}</td><td>${s.goal}</td><td><b>${s.total}</b></td></tr>`).join('')}</tbody></table><ul>${x.rank.map(({ p, s }) => `<li><b>${full(p)}</b> ${p.goal} ${s.hit ? '성공' : '실패'}, 안 들킨 거짓말 ${p.lies}번, 잡은 거짓말 ${p.catches}번</li>`).join('')}</ul><div class="row act"><button data-home>처음으로</button><button class="go" data-again>한 판 더</button></div>`, 'end');
     },
   };
 
@@ -192,10 +194,23 @@ export function setup(api) {
   // 저장한 판을 이어할 때 탁자를 그때 모습으로 되돌린다
   function restage(q) { const m = G.ps[me]; if (!m.goal) return; hand(); piles(m.draw.length, m.disc.length); if (q.ask === 'bid' || q.ask === 'pick') { phase = '경매'; stall(q.slots); } if (q.ask === 'doubt') { mid = F.card(null, { ...midAt(), ...back }); } }
   function leave() { run++; skip = null; clock = null; onCard = onSeat = null; bubble(null); tags = {}; $('tags').innerHTML = ''; $('stamp').hidden = true; G = null; mk = []; mid = null; api.follow = null; for (const k of SEAT) api.suspect(k, false); F.clear(); $('game').hidden = true; $('home').hidden = false; shut(); api.mode(false); }
-  function begin(k) { const s = store.get(); let sel = SEAT.includes(k) ? k : 'fox', last = store.pref(), mode = last?.mode ?? 'learn', lv = last?.lv ?? 'easy';
-    const draw = () => `<h2>누구로 플레이할까요?</h2><div class="four">${SEAT.map((x) => `<button class="opt" data-p="${x}" aria-pressed="${x === sel}"><b>${NAME[x]}</b><span>${{ fox: '도깨비불 등불 장수', rabbit: '수상한 보따리상', cat: '노잣돈 세는 상인', owl: '거짓말 기록꾼' }[x]}</span></button>`).join('')}</div><p>능력은 모두 같고, 나머지 셋은 AI가 맡아요. 모두 8라운드예요.</p><h3>방식</h3><div class="two">${Object.entries(MODE).map(([x, [n, d]]) => `<button class="opt" data-m="${x}" aria-pressed="${x === mode}"><b>${n}</b><span>${d}</span></button>`).join('')}</div><h3>AI 실력</h3><div class="lv">${Object.entries(LEVEL).map(([x, [n, d]]) => `<button class="opt" data-lv="${x}" aria-pressed="${x === lv}"><b>${n}</b><span>${d}</span></button>`).join('')}</div><details><summary>처음이라면 규칙 보기</summary>${RULES}</details><div class="row act"><button data-x>닫기</button>${s ? '<button data-resume>하던 판 이어하기</button>' : ''}<button class="go" data-start>새 판 시작</button></div>`; sheet(draw());
-    $('sheet').onclick = (e) => { const p = e.target.closest('[data-p]'); if (p) { sel = p.dataset.p; $('sheet').querySelectorAll('[data-p]').forEach((b) => b.setAttribute('aria-pressed', b === p)); } const w = e.target.closest('[data-m]'); if (w) { mode = w.dataset.m; lv = mode === 'real' ? 'hard' : 'easy'; $('sheet').querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b === w)); $('sheet').querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lv === lv)); } const l = e.target.closest('[data-lv]'); if (l) { lv = l.dataset.lv; $('sheet').querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', b === l)); } if (e.target.closest('[data-start]')) { store.pref({ mode, lv }); go({ mode, lv, seed: Math.floor(Math.random() * 1e9), me: SEAT.indexOf(sel), a: [] }); } if (e.target.closest('[data-resume]') && s) go(s); }; }
-  document.addEventListener('click', (e) => { const t = e.target; if (t.closest('[data-x]')) shut(); if (t.closest('[data-deck]') && G) mine(); if (t.closest('[data-again]')) go({ mode: save.mode, lv: save.lv, seed: Math.floor(Math.random() * 1e9), me, a: [] }); if (t.closest('[data-home]') || t.closest('[data-quit]')) leave(); const s = t.closest('.seat'); if (s && G) { const i = +s.dataset.i; onSeat && i !== me ? onSeat(i) : peep(G.ps[i]); } if (t.closest('[data-goal]') && G) { const o = G.ps[me].goal; sheet(`<h2>비밀 목표: ${o}</h2><p>${E.GOALS[o].d} 지금 <b>${E.GOALS[o].now(G.ps[me])}</b></p><p>게임이 끝났을 때 이루면 +${E.GOALS[o].p}점이에요. 다른 상인들은 몰라요.</p><button class="go" data-x>닫기</button>`); } });
+  // 시작 창: 가면, 방식, 상대 실력을 고른다
+  function begin() {
+    const s = store.get(), last = store.pref(), v = { p: SEAT.includes(last?.who) ? last.who : 'fox', m: MODE[last?.mode] ? last.mode : 'learn', lv: LEVEL[last?.lv] ? last.lv : 'easy' };
+    const set = (k, x) => { v[k] = x; $('sheet').querySelectorAll(`[data-${k}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[k] === x)); if (k === 'p') $('whose').textContent = WHO[x]; };
+    sheet(`<h2>어떤 가면을 쓸까요?</h2><div class="masks">${SEAT.map((x) => `<button data-p="${x}"><img src="${FACES[x]}" alt=""><b>${NAME[x]}</b></button>`).join('')}</div><p class="whose" id="whose" aria-live="polite"></p>
+      <div class="plaques">${Object.entries(MODE).map(([x, [n, d]]) => `<button data-m="${x}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+      <h3>상대의 실력</h3><div class="lamps">${Object.entries(LEVEL).map(([x, [n, d]], i) => `<button data-lv="${x}"><i>${'<u></u>'.repeat(i + 1)}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+      <div class="row act"><button data-x>닫기</button><button data-rules>규칙</button>${s ? '<button data-resume>이어하기</button>' : ''}<button class="go" data-start>새 판 시작</button></div>`, 'begin');
+    for (const k in v) set(k, v[k]);
+    $('sheet').onclick = (e) => {
+      const at = (q) => e.target.closest(`[data-${q}]`); for (const k of ['p', 'm', 'lv']) if (at(k)) { set(k, at(k).dataset[k]); if (k === 'm') set('lv', v.m === 'real' ? 'hard' : 'easy'); }
+      if (at('rules')) { store.pref({ mode: v.m, lv: v.lv, who: v.p }); sheet(RULES + '<button class="go" data-begin>돌아가기</button>'); }
+      if (at('start')) { store.pref({ mode: v.m, lv: v.lv, who: v.p }); go({ mode: v.m, lv: v.lv, seed: Math.floor(Math.random() * 1e9), me: SEAT.indexOf(v.p), a: [] }); }
+      if (at('resume') && s) go(s);
+    };
+  }
+  document.addEventListener('click', (e) => { const t = e.target; if (t.closest('[data-begin]')) return begin(); if (t.closest('[data-x]')) shut(); if (t.closest('[data-deck]') && G) mine(); if (t.closest('[data-again]')) go({ mode: save.mode, lv: save.lv, seed: Math.floor(Math.random() * 1e9), me, a: [] }); if (t.closest('[data-home]') || t.closest('[data-quit]')) leave(); const s = t.closest('.seat'); if (s && G) { const i = +s.dataset.i; onSeat && i !== me ? onSeat(i) : peep(G.ps[i]); } if (t.closest('[data-goal]') && G) { const o = G.ps[me].goal; sheet(`<h2>비밀 목표: ${o}</h2><p>${E.GOALS[o].d} 지금 <b>${E.GOALS[o].now(G.ps[me])}</b></p><p>게임이 끝났을 때 이루면 +${E.GOALS[o].p}점이에요. 다른 상인들은 몰라요.</p><button class="go" data-x>닫기</button>`); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheet').classList.contains('end')) shut(); });
   $('b-rule').onclick = () => sheet(RULES + '<button class="go" data-x>닫기</button>'); $('b-log').onclick = () => { sheet(`<h2>지금까지 있었던 일</h2><div class="log">${log.map((l) => `<p>${l}</p>`).join('')}</div><button class="go" data-x>닫기</button>`); const l = $('sheet').querySelector('.log'); l.scrollTop = l.scrollHeight; };
   $('b-fast').onclick = () => { auto = !auto; $('b-fast').setAttribute('aria-pressed', auto); if (auto && skip) skip(); }; $('b-quit').onclick = () => sheet('<h2>판을 나갈까요?</h2><p>지금까지 한 내용은 이 브라우저에 저장돼요. 나중에 이어서 할 수 있어요.</p><div class="row act"><button data-x>계속하기</button><button class="go" data-quit>나가기</button></div>');
